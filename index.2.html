@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animals vs Invaders - Ultimate</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+font-family: Arial, sans-serif;
+background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 100%);
+display: flex; justify-content: center; align-items: center;
+min-height: 100vh; padding: 20px;
+}
+#menuScreen {
+background: white; border-radius: 10px; padding: 40px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+text-align: center; max-width: 600px;
+}
+#menuScreen h1 { font-size: 48px; color: #228B22; margin-bottom: 20px; }
+.levelButton {
+display: block; width: 100%; padding: 20px; margin: 10px 0;
+font-size: 20px; background: #228B22; color: white;
+border: none; border-radius: 5px; cursor: pointer;
+}
+.levelButton:hover { background: #1e7a1e; }
+#secretCode {
+margin-top: 30px; padding: 10px; font-size: 16px;
+border: 2px solid #ddd; border-radius: 5px; width: 200px;
+}
+#secretCodeBtn {
+margin-left: 10px; padding: 10px 20px; font-size: 16px;
+background: #FFD700; border: none; border-radius: 5px; cursor: pointer;
+}
+#gameContainer {
+background: #fff; border-radius: 10px; padding: 20px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: none;
+}
+#header {
+display: flex; justify-content: space-between; align-items: center;
+margin-bottom: 20px; padding: 10px; background: #228B22;
+color: white; border-radius: 5px;
+}
+#animalSelector {
+display: flex; gap: 10px; margin-bottom: 20px; padding: 10px;
+background: #8B6914; border-radius: 5px; flex-wrap: wrap;
+max-height: 200px; overflow-y: auto;
+}
+.animalCard {
+width: 70px; height: 90px; background: #90EE90;
+border: 3px solid #228B22; border-radius: 5px; cursor: pointer;
+display: flex; flex-direction: column; align-items: center;
+justify-content: center; transition: transform 0.1s;
+}
+.animalCard:hover { transform: scale(1.05); }
+.animalCard.selected {
+border-color: #FFD700; box-shadow: 0 0 10px #FFD700;
+}
+.animalCard.disabled { opacity: 0.5; cursor: not-allowed; }
+.animalCard.secret {
+background: linear-gradient(135deg, #FFD700, #FFA500);
+border-color: #FF4500; animation: glow 2s infinite;
+}
+@keyframes glow {
+0%, 100% { box-shadow: 0 0 5px #FFD700; }
+50% { box-shadow: 0 0 20px #FFD700, 0 0 30px #FF4500; }
+}
+.animalIcon { font-size: 32px; }
+.animalCost {
+font-size: 14px; font-weight: bold; color: #FFD700;
+text-shadow: 1px 1px 2px #000;
+}
+#grid {
+display: grid; grid-template-columns: repeat(11, 70px);
+grid-template-rows: repeat(6, 100px); gap: 2px;
+background: #228B22; padding: 5px; border-radius: 5px;
+position: relative;
+}
+.cell {
+background: #7CFC00; border: 1px solid #32CD32;
+cursor: pointer; position: relative;
+}
+.cell:hover { background: #98FB98; }
+.animal {
+width: 60px; height: 60px; position: absolute;
+top: 50%; left: 50%; transform: translate(-50%, -50%);
+font-size: 48px; display: flex; align-items: center;
+justify-content: center; animation: animalAppear 0.3s ease-out;
+}
+@keyframes animalAppear {
+from { transform: translate(-50%, -50%) scale(0); }
+to { transform: translate(-50%, -50%) scale(1); }
+}
+.invader {
+width: 50px; height: 80px; position: absolute; font-size: 48px;
+display: flex; align-items: center; justify-content: center;
+transition: left 0.1s linear;
+}
+.projectile {
+width: 20px; height: 20px; background: #8B4513;
+border-radius: 50%; position: absolute;
+box-shadow: 0 0 5px #654321;
+}
+.special-projectile {
+width: 30px; height: 30px;
+background: linear-gradient(135deg, #FFD700, #FF4500);
+box-shadow: 0 0 10px #FFD700;
+}
+.crate {
+width: 60px; height: 60px; position: absolute;
+font-size: 48px; display: flex; align-items: center;
+justify-content: center; cursor: pointer;
+animation: crateFloat 2s ease-in-out infinite;
+z-index: 100;
+}
+@keyframes crateFloat {
+0%, 100% { transform: translateY(0px); }
+50% { transform: translateY(-10px); }
+}
+#gameOver {
+display: none; position: absolute; top: 50%; left: 50%;
+transform: translate(-50%, -50%);
+background: rgba(0,0,0,0.9); color: white;
+padding: 40px; border-radius: 10px; text-align: center;
+z-index: 1000;
+}
+#gameOver h2 { font-size: 48px; margin-bottom: 20px; }
+#gameOver button {
+padding: 15px 30px; font-size: 20px; background: #228B22;
+color: white; border: none; border-radius: 5px;
+cursor: pointer; margin-top: 20px;
+}
+.notification {
+position: fixed; top: 20px; right: 20px;
+background: #228B22; color: white; padding: 15px 25px;
+border-radius: 5px; font-size: 18px; font-weight: bold;
+z-index: 2000; animation: slideIn 0.3s ease-out;
+}
+@keyframes slideIn {
+from { transform: translateX(400px); }
+to { transform: translateX(0); }
+}
+</style>
+</head>
+<body>
+<div id="menuScreen">
+<h1>🌳 Animals vs Invaders 🌳</h1>
+<p style="font-size:18px;color:#666;margin-bottom:30px;">Ultimate Edition!</p>
+<h2 style="font-size:28px;color:#555;margin:30px 0 20px 0;">Select Level</h2>
+<button class="levelButton" onclick="startGame('easy')">🌱 Easy Forest</button>
+<button class="levelButton" onclick="startGame('medium')">🌲 Medium Woods</button>
+<button class="levelButton" onclick="startGame('hard')">🔥 Hard Jungle</button>
+<div style="margin-top:30px;">
+<input type="text" id="secretCode" placeholder="Secret code...">
+<button id="secretCodeBtn" onclick="checkCode()">Unlock</button>
+</div>
+<p id="codeMessage" style="margin-top:10px;color:#228B22;font-weight:bold;"></p>
+<div style="margin-top:20px;font-size:14px;color:#888;">
+<p>💡 Try: MIKK, RICH, POWER, LEGEND, FOREST, SPEED</p>
+</div>
+</div>
+
+<div id="gameContainer">
+<div style="text-align:center;font-size:28px;font-weight:bold;color:#228B22;margin-bottom:10px;">
+🌳 Animals vs Invaders 🌳
+</div>
+<div id="header">
+<div><button onclick="backToMenu()" style="padding:10px 20px;font-size:16px;background:#666;color:white;border:none;border-radius:5px;cursor:pointer;">← Back</button></div>
+<div style="font-size:24px;font-weight:bold;">🌰 <span id="acornCount">200</span></div>
+<div style="font-size:16px;">
+<div>Wave: <span id="waveCount">1</span></div>
+<div>Kills: <span id="killCount">0</span></div>
+</div>
+</div>
+<div id="animalSelector"></div>
+<div id="grid"></div>
+<div id="gameOver">
+<h2 id="gameOverText"></h2>
+<p id="finalStats" style="font-size:20px;margin:20px 0;"></p>
+<button onclick="backToMenu()">Back to Menu</button>
+</div>
+</div>
+
+<script>
+const menuScreen = document.getElementById('menuScreen');
+const gameContainer = document.getElementById('gameContainer');
+const grid = document.getElementById('grid');
+const acornCountEl = document.getElementById('acornCount');
+const waveCountEl = document.getElementById('waveCount');
+const killCountEl = document.getElementById('killCount');
+const gameOverEl = document.getElementById('gameOver');
+const gameOverText = document.getElementById('gameOverText');
+const finalStats = document.getElementById('finalStats');
+const animalSelector = document.getElementById('animalSelector');
+
+let acornCount = 200;
+let selectedAnimal = null;
+let wave = 1;
+let gameActive = false;
+let currentLevel = 'medium';
+let killCount = 0;
+let freePlacements = 0;
+
+const unlockedDefenders = new Set();
+const secretBonuses = { money: 0, damage: 1, speed: 1 };
+
+const animals = {};
+const invaders = [];
+const projectiles = [];
+const crates = [];
+
+const ROWS = 6, COLS = 11, CELL_WIDTH = 70, CELL_HEIGHT = 100;
+
+const levelConfig = {
+easy: { speed: 0.2, spawnRate: 4000, waveTime: 40000, startAcorns: 300 },
+medium: { speed: 0.4, spawnRate: 3000, waveTime: 30000, startAcorns: 200 },
+hard: { speed: 0.6, spawnRate: 2000, waveTime: 20000, startAcorns: 150 }
+};
+
+const defenderData = {
+squirrel: { icon:'🐿️', cost:100, health:100, damage:25, rate:1500 },
+beaver: { icon:'🦫', cost:50, health:100, damage:0, rate:0, special:'acorn' },
+bear: { icon:'🐻', cost:50, health:400, damage:0, rate:0 },
+eagle: { icon:'🦅', cost:150, health:100, damage:35, rate:1200 },
+wolf: { icon:'🐺', cost:200, health:150, damage:40, rate:1000 },
+seal: { icon:'🦭', cost:300, health:120, damage:999, rate:3000 },
+moose: { icon:'🦌', cost:150, health:1, damage:0, rate:0, special:'money' },
+lion: { icon:'🦁', cost:250, health:200, damage:60, rate:1500 },
+rhino: { icon:'🦏', cost:180, health:500, damage:30, rate:2000 },
+tiger: { icon:'🐯', cost:220, health:150, damage:50, rate:900 },
+panda: { icon:'🐼', cost:120, health:200, damage:20, rate:1300 },
+gorilla: { icon:'🦍', cost:280, health:350, damage:45, rate:1400 },
+elephant: { icon:'🐘', cost:350, health:600, damage:40, rate:2500 },
+fox: { icon:'🦊', cost:140, health:90, damage:30, rate:1100 },
+raccoon: { icon:'🦝', cost:80, health:110, damage:22, rate:1400 },
+snake: { icon:'🐍', cost:90, health:70, damage:35, rate:1000 },
+owl: { icon:'🦉', cost:160, health:95, damage:32, rate:1150 },
+mikk: { icon:'👨', cost:500, health:2000, damage:250, rate:200 }
+};
+
+function showNotification(msg) {
+const n = document.createElement('div');
+n.className = 'notification';
+n.textContent = msg;
+document.body.appendChild(n);
+setTimeout(() => n.remove(), 3000);
+}
+
+function checkCode() {
+const code = document.getElementById('secretCode').value.toUpperCase();
+const msg = document.getElementById('codeMessage');
+
+if (code === 'MIKK') {
+unlockedDefenders.add('mikk');
+msg.textContent = '🎉 MIKK OAD - ULTIMATE LEGEND UNLOCKED!';
+msg.style.color = '#FFD700';
+} else if (code === 'RICH') {
+secretBonuses.money += 2000;
+msg.textContent = '💰 +2000 Starting Acorns!';
+msg.style.color = '#FFD700';
+} else if (code === 'POWER') {
+secretBonuses.damage = 3;
+msg.textContent = '⚡ 3x Damage Boost!';
+msg.style.color = '#FF4500';
+} else if (code === 'LEGEND') {
+unlockedDefenders.add('seal');
+unlockedDefenders.add('lion');
+unlockedDefenders.add('elephant');
+msg.textContent = '🏆 Legendary Defenders Unlocked!';
+msg.style.color = '#FFD700';
+} else if (code === 'FOREST') {
+unlockedDefenders.add('tiger');
+unlockedDefenders.add('gorilla');
+unlockedDefenders.add('rhino');
+unlockedDefenders.add('snake');
+unlockedDefenders.add('owl');
+msg.textContent = '🌲 Forest Champions Unlocked!';
+msg.style.color = '#228B22';
+} else if (code === 'SPEED') {
+secretBonuses.speed = 3;
+msg.textContent = '🚀 3x Attack Speed!';
+msg.style.color = '#00BFFF';
+} else {
+msg.textContent = '❌ Invalid code';
+msg.style.color = '#FF0000';
+}
+}
+
+function startGame(level) {
+currentLevel = level;
+const config = levelConfig[level];
+acornCount = config.startAcorns + secretBonuses.money;
+killCount = 0;
+freePlacements = 0;
+
+menuScreen.style.display = 'none';
+gameContainer.style.display = 'block';
+
+initGame();
+}
+
+function backToMenu() {
+gameActive = false;
+gameContainer.style.display = 'none';
+menuScreen.style.display = 'block';
+gameOverEl.style.display = 'none';
+
+grid.innerHTML = '';
+animalSelector.innerHTML = '';
+Object.keys(animals).forEach(k => delete animals[k]);
+invaders.length = 0;
+projectiles.length = 0;
+crates.length = 0;
+wave = 1;
+}
+
+function createDefenderCards() {
+animalSelector.innerHTML = '';
+
+const base = ['squirrel','beaver','bear','eagle','wolf','moose','panda','fox','raccoon'];
+const all = [...base, ...Array.from(unlockedDefenders)];
+
+all.forEach(type => {
+const data = defenderData[type];
+const card = document.createElement('div');
+card.className = unlockedDefenders.has(type) ? 'animalCard secret' : 'animalCard';
+card.dataset.animal = type;
+card.dataset.cost = data.cost;
+card.innerHTML = `<div class="animalIcon">${data.icon}</div><div class="animalCost">${data.cost}</div>`;
+card.addEventListener('click', selectAnimal);
+animalSelector.appendChild(card);
+});
+}
+
+function initGame() {
+gameActive = true;
+wave = 1;
+waveCountEl.textContent = wave;
+killCountEl.textContent = killCount;
+createDefenderCards();
+updateAcorns();
+
+grid.innerHTML = '';
+for (let row = 0; row < ROWS; row++) {
+for (let col = 0; col < COLS; col++) {
+const cell = document.createElement('div');
+cell.className = 'cell';
+cell.dataset.row = row;
+cell.dataset.col = col;
+cell.addEventListener('click', placeAnimal);
+grid.appendChild(cell);
+}
+}
+
+setupGameIntervals();
+gameLoop();
+spawnInvader();
+}
+
+function selectAnimal(e) {
+const card = e.currentTarget;
+const cost = parseInt(card.dataset.cost);
+if (acornCount >= cost || freePlacements > 0) {
+document.querySelectorAll('.animalCard').forEach(c => c.classList.remove('selected'));
+card.classList.add('selected');
+selectedAnimal = { type: card.dataset.animal, cost: cost };
+}
+}
+
+function placeAnimal(e) {
+if (!selectedAnimal || !gameActive) return;
+
+const cell = e.currentTarget;
+const row = parseInt(cell.dataset.row);
+const col = parseInt(cell.dataset.col);
+const key = `${row}-${col}`;
+
+if (animals[key]) return;
+
+let cost = selectedAnimal.cost;
+if (freePlacements > 0) {
+freePlacements--;
+cost = 0;
+showNotification(`Free Placement Used! ${freePlacements} left`);
+}
+
+if (acornCount >= cost) {
+acornCount -= cost;
+updateAcorns();
+
+const data = defenderData[selectedAnimal.type];
+const animal = {
+type: selectedAnimal.type,
+row: row, col: col,
+health: data.health,
+maxHealth: data.health,
+damage: data.damage * secretBonuses.damage,
+shootRate: data.rate / secretBonuses.speed,
+special: data.special,
+lastShot: 0,
+lastSpecial: 0
+};
+
+animals[key] = animal;
+
+const animalEl = document.createElement('div');
+animalEl.className = 'animal';
+animalEl.dataset.key = key;
+animalEl.textContent = data.icon;
+cell.appendChild(animalEl);
+
+document.querySelectorAll('.animalCard').forEach(c => c.classList.remove('selected'));
+selectedAnimal = null;
+}
+}
+
+function spawnInvader() {
+if (!gameActive) return;
+
+const row = Math.floor(Math.random() * ROWS);
+const types = ['👽','🤖','👾','🛸','👹','💀'];
+const config = levelConfig[currentLevel];
+const invader = {
+row: row,
+x: COLS * CELL_WIDTH + 50,
+health: 100 + (wave * 20),
+speed: config.speed + (wave * 0.05),
+element: document.createElement('div')
+};
+
+invader.element.className = 'invader';
+invader.element.textContent = types[Math.floor(Math.random() * types.length)];
+invader.element.style.top = (row * CELL_HEIGHT + 10) + 'px';
+invader.element.style.left = invader.x + 'px';
+grid.appendChild(invader.element);
+
+invaders.push(invader);
+}
+
+function spawnCrate() {
+if (!gameActive || crates.length > 2) return;
+
+const types = ['💰','🎁','⭐'];
+const crate = {
+x: Math.random() * (COLS * CELL_WIDTH - 60),
+y: Math.random() * (ROWS * CELL_HEIGHT - 60),
+type: types[Math.floor(Math.random() * types.length)],
+element: document.createElement('div')
+};
+
+crate.element.className = 'crate';
+crate.element.textContent = crate.type;
+crate.element.style.left = crate.x + 'px';
+crate.element.style.top = crate.y + 'px';
+crate.element.addEventListener('click', () => openCrate(crate));
+grid.appendChild(crate.element);
+
+crates.push(crate);
+}
+
+function openCrate(crate) {
+const idx = crates.indexOf(crate);
+if (idx > -1) {
+crates.splice(idx, 1);
+crate.element.remove();
+
+if (crate.type === '💰') {
+const bonus = 50 + Math.floor(Math.random() * 100);
+acornCount += bonus;
+showNotification(`+${bonus} Acorns!`);
+} else if (crate.type === '🎁') {
+const free = Math.random() > 0.5 ? 2 : 1;
+freePlacements += free;
+showNotification(`+${free} Free Defender${free > 1 ? 's' : ''}!`);
+} else if (crate.type === '⭐') {
+const bonus = 150 + Math.floor(Math.random() * 150);
+acornCount += bonus;
+showNotification(`⭐ JACKPOT! +${bonus} Acorns!`);
+}
+updateAcorns();
+}
+}
+
+function updateAcorns() {
+acornCountEl.textContent = acornCount;
+
+document.querySelectorAll('.animalCard').forEach(card => {
+const cost = parseInt(card.dataset.cost);
+if (acornCount < cost && freePlacements === 0) {
+card.classList.add('disabled');
+} else {
+card.classList.remove('disabled');
+}
+});
+}
+
+function shootProjectile(animal) {
+const proj = {
+row: animal.row,
+x: (animal.col + 1) * CELL_WIDTH,
+y: animal.row * CELL_HEIGHT + 40,
+damage: animal.damage,
+element: document.createElement('div')
+};
+
+proj.element.className = (animal.type === 'mikk' || animal.type === 'seal') ? 'projectile special-projectile' : 'projectile';
+proj.element.style.left = proj.x + 'px';
+proj.element.style.top = proj.y + 'px';
+grid.appendChild(proj.element);
+
+projectiles.push(proj);
+}
+
+let spawnInterval, waveInterval, acornInterval, crateInterval;
+
+function setupGameIntervals() {
+const config = levelConfig[currentLevel];
+
+if (spawnInterval) clearInterval(spawnInterval);
+if (waveInterval) clearInterval(waveInterval);
+if (acornInterval) clearInterval(acornInterval);
+if (crateInterval) clearInterval(crateInterval);
+
+spawnInterval = setInterval(() => {
+if (gameActive && invaders.length < 5 + wave) spawnInvader();
+}, config.spawnRate);
+
+waveInterval = setInterval(() => {
+if (gameActive) {
+wave++;
+waveCountEl.textContent = wave;
+}
+}, config.waveTime);
+
+acornInterval = setInterval(() => {
+if (gameActive) {
+acornCount += 30;
+updateAcorns();
+}
+}, 15000);
+
+crateInterval = setInterval(() => {
+if (gameActive) spawnCrate();
+}, 20000);
+}
+
+function gameLoop() {
+if (!gameActive) return;
+
+const now = Date.now();
+
+for (let i = invaders.length - 1; i >= 0; i--) {
+const inv = invaders[i];
+
+let blocked = false;
+for (const key in animals) {
+const animal = animals[key];
+if (animal.row === inv.row) {
+const animalX = animal.col * CELL_WIDTH;
+if (inv.x <= animalX + CELL_WIDTH && inv.x >= animalX - 10) {
+blocked = true;
+animal.health -= 0.5;
+
+if (animal.health <= 0) {
+const el = document.querySelector(`[data-key="${key}"]`);
+if (el) el.remove();
+delete animals[key];
+}
+break;
+}
+}
+}
+
+if (!blocked) {
+inv.x -= inv.speed;
+inv.element.style.left = inv.x + 'px';
+}
+
+if (inv.x < -50) {
+gameOver(false);
+return;
+}
+
+if (inv.health <= 0) {
+inv.element.remove();
+invaders.splice(i, 1);
+acornCount += 30;
+killCount++;
+updateAcorns();
+killCountEl.textContent = killCount;
+}
+}
+
+for (let i = projectiles.length - 1; i >= 0; i--) {
+const proj = projectiles[i];
+proj.x += 3;
+proj.element.style.left = proj.x + 'px';
+
+let hit = false;
+for (const inv of invaders) {
+if (inv.row === proj.row && Math.abs(inv.x - proj.x) < 30) {
+inv.health -= proj.damage;
+hit = true;
+break;
+}
+}
+
+if (hit || proj.x > COLS * CELL_WIDTH + 100) {
+proj.element.remove();
+projectiles.splice(i, 1);
+}
+}
+
+for (const key in animals) {
+const animal = animals[key];
+
+if (animal.damage > 0) {
+const invInRow = invaders.some(z => z.row === animal.row);
+if (invInRow && now - animal.lastShot > animal.shootRate) {
+shootProjectile(animal);
+animal.lastShot = now;
+}
+}
+
+if (animal.special === 'acorn') {
+if (!animal.lastSpecial) animal.lastSpecial = now;
+if (now - animal.lastSpecial > 10000) {
+acornCount += 25;
+updateAcorns();
+animal.lastSpecial = now;
+}
+} else if (animal.special === 'money') {
+if (!animal.lastSpecial) animal.lastSpecial = now;
+if (now - animal.lastSpecial > 5000) {
+acornCount += 100;
+updateAcorns();
+animal.lastSpecial = now;
+}
+}
+}
+
+requestAnimationFrame(gameLoop);
+}
+
+function gameOver(won) {
+gameActive = false;
+clearInterval(spawnInterval);
+clearInterval(waveInterval);
+clearInterval(acornInterval);
+clearInterval(crateInterval);
+gameOverText.textContent = won ? 'Nature Wins! 🌳' : 'Forest Overrun! 👾';
+finalStats.textContent = `Wave ${wave} | ${killCount} Kills | ${acornCount} Acorns`;
+gameOverEl.style.display = 'block';
+}
+</script>
+</body>
+</html>
